@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelLake × NOC Pulse — Live Operations Demo (IST)</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #121721;
+      --surface-2: #171e2b;
+      --border: #232c3d;
+      --text: #e6edf3;
+      --muted: #8b98ab;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --down: #ef4444;
+      --down-soft: rgba(239, 68, 68, 0.15);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="light"] {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #dbe2ec;
+      --text: #0f172a;
+      --muted: #526071;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --ok: #15803d;
+      --ok-soft: rgba(21, 128, 61, 0.12);
+      --warn: #b45309;
+      --warn-soft: rgba(180, 83, 9, 0.12);
+      --down: #b91c1c;
+      --down-soft: rgba(185, 28, 28, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 18px 20px 44px; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot-live {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 4px var(--ok-soft);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 1.08rem; font-weight: 650; letter-spacing: -0.01em; }
+    .brand small { display: block; color: var(--muted); font-size: 0.78rem; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .clock-pill {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+    .btn-warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); font-weight: 600; }
+    .btn-down { background: var(--down-soft); border-color: var(--down); color: var(--down); font-weight: 600; }
+    .btn-sm { padding: 4px 8px; font-size: 0.74rem; border-radius: 6px; }
+    .toggle-on { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-weight: 550;
+      padding: 7px 12px;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi .k-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi .k-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+    .kpi .k-sub { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .panel-head h2 { margin: 0; font-size: 0.96rem; font-weight: 650; }
+    .panel-head .sub { font-size: 0.78rem; color: var(--muted); }
+    .dag-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 900px) { .dag-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
+    .dag-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .dag-card .t-name { font-family: var(--mono); font-size: 0.78rem; font-weight: 600; word-break: break-word; }
+    .dag-card .t-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 0.73rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.04em; background: var(--surface-2); }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 650; font-family: var(--mono);
+      white-space: nowrap;
+    }
+    .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-down { background: var(--down-soft); color: var(--down); }
+    .b-info { background: var(--accent-soft); color: var(--accent); }
+    .spark { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; vertical-align: middle; margin-left: 6px; }
+    .spark i { display: block; width: 3px; border-radius: 1px; background: var(--ok); }
+    .spark i.bad { background: var(--down); }
+    .log-box {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    .log-line { padding: 2px 0; border-bottom: 1px dashed rgba(139, 152, 171, 0.14); }
+    .log-line:last-child { border-bottom: none; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .split-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+    @media (max-width: 920px) { .split-2 { grid-template-columns: 1fr; } }
+    .ticket-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .ticket-card.selected { border-color: var(--accent); }
+    pre.json-box {
+      margin: 0;
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      overflow-x: auto;
+      max-height: 310px;
+    }
+    .check-item { display: flex; align-items: flex-start; gap: 8px; padding: 5px 0; font-size: 0.8rem; }
+    .bar-row { margin-bottom: 10px; }
+    .bar-track { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+    .banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      font-size: 0.82rem;
+    }
+    .banner.show { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="dot-live" id="globalDot"></span>
+      <div>
+        <h1>SentinelLake × NOC Pulse</h1>
+        <small>Threat-Intelligence Data Pipeline &amp; L1 NOC Operations Wallboard · Author: Sumit Raghuvanshi</small>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="clock-pill" id="istClock">IST · --:--:--</span>
+      <select id="scenarioSelect" title="Fault scenario">
+        <option value="normal">Scenario: Normal Healthy</option>
+        <option value="dns-fail">Scenario: DNS Resolver Fail</option>
+        <option value="tcp-down">Scenario: Edge Gateway TCP Down</option>
+        <option value="high-quarantine">Scenario: SentinelLake High Quarantine</option>
+        <option value="airflow-retry">Scenario: Airflow Controlled Retry</option>
+      </select>
+      <button id="btnPollOnce" onclick="runPollCycle()">Run Cycle</button>
+      <button id="btnAutoPoll" class="toggle-on" onclick="toggleAutoPoll()">Auto-Poll: ON</button>
+      <button id="btnAutoHeal" onclick="toggleAutoHeal()">Auto-Heal: OFF</button>
+      <button id="btnResolveAll" class="btn-ok" onclick="autoResolveAll()">Auto-Resolve All</button>
+      <button id="btnGuided" class="btn-primary" onclick="runGuidedDemo()">Guided Demo</button>
+      <button onclick="toggleTheme()" id="btnTheme">Light</button>
+    </div>
+  </header>
+
+  <div class="banner" id="demoBanner">
+    <span id="demoText">Guided demo running...</span>
+    <button class="btn-sm" onclick="stopGuidedDemo()">Stop</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('noc', this)">1. NOC Wallboard &amp; Airflow DAG</button>
+    <button class="tab-btn" onclick="switchTab('pipeline', this)">2. Threat Pipeline (IOCs &amp; Quarantine)</button>
+    <button class="tab-btn" onclick="switchTab('incidents', this)">3. Incidents &amp; L1 Triage (<span id="tabIncCount">0</span>)</button>
+    <button class="tab-btn" onclick="switchTab('warehouse', this)">4. PostgreSQL Warehouse &amp; Data Lake</button>
+    <button class="tab-btn" onclick="switchTab('spark', this)">5. Spark Analytics &amp; Docker Stack</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="k-label">Endpoints Healthy</div>
+      <div class="k-val" id="kpiHealthy">5 / 5</div>
+      <div class="k-sub" id="kpiCycle">Poll Cycle #1 · IST</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Open ITIL Incidents</div>
+      <div class="k-val" id="kpiOpenInc">0</div>
+      <div class="k-sub">Flap rule: 3 fail → Open, 2 pass → Close</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Accepted Canonical IOCs</div>
+      <div class="k-val" id="kpiAccepted">6</div>
+      <div class="k-sub" id="kpiIncremental">New: 2 · Changed: 1 · Unchanged: 3</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Quarantined Records</div>
+      <div class="k-val" id="kpiQuarantine">2</div>
+      <div class="k-sub">Validation gate active</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Airflow DAG Status</div>
+      <div class="k-val" id="kpiDag">SUCCESS</div>
+      <div class="k-sub">sentinellake_threat_intelligence_pipeline</div>
+    </div>
+  </div>
+
+  <!-- TAB 1: NOC WALLBOARD & AIRFLOW DAG -->
+  <section id="view-noc" class="view active">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Apache Airflow 3.1.7 — Local DAG Orchestration</h2>
+          <div class="sub">DAG: <span class="mono">sentinellake_threat_intelligence_pipeline</span> · Controlled retry enabled</div>
+        </div>
+        <button class="btn-sm" onclick="runAirflowDag(false)">Trigger DAG Run</button>
+      </div>
+      <div class="dag-grid" id="dagGrid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>NOC Endpoint Health &amp; Flap Protection</h2>
+          <div class="sub">3 consecutive failures open an ITIL incident · 2 consecutive healthy checks auto-resolve · Per-row Manual Resolve &amp; Fault Injection</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-sm btn-ok" onclick="autoResolveAll()">Auto-Resolve All</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Target / CI</th>
+              <th>State</th>
+              <th>RTT (ms)</th>
+              <th>DNS / Service Check</th>
+              <th>Flap Streak</th>
+              <th>Last Checked (IST)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="nocTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Live Operations Log (IST)</h2>
+        <button class="btn-sm" onclick="clearLogs()">Clear</button>
+      </div>
+      <div class="log-box" id="activityLog"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: THREAT PIPELINE -->
+  <section id="view-pipeline" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Canonical IOC Normalization, Deduplication &amp; Incremental Diff</h2>
+          <div class="sub">Multi-format CSV &amp; JSON feeds → IPv4, Domain, URL, SHA-256 · Cross-source deduplication</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="iocSearch" type="text" placeholder="Filter IOC, type, category..." oninput="renderPipeline()" />
+          <button class="btn-sm btn-primary" onclick="ingestNewBatch()">Ingest Demo Feed Batch</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Canonical IOC</th>
+              <th>Type</th>
+              <th>Threat Category</th>
+              <th>Confidence</th>
+              <th>Sources (Dedup)</th>
+              <th>Incremental Status</th>
+              <th>Updated (IST)</th>
+            </tr>
+          </thead>
+          <tbody id="iocTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Quarantined Records (Validation Gate)</h2>
+          <div class="sub">Invalid records separated with explicit quarantine reason before warehouse load</div>
+        </div>
+        <button class="btn-sm btn-warn" onclick="injectQuarantineSpike()">Simulate Quarantine Spike</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Raw Value</th>
+              <th>Source Feed</th>
+              <th>Quarantine Reason</th>
+              <th>Captured (IST)</th>
+            </tr>
+          </thead>
+          <tbody id="quarantineTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: INCIDENTS & L1 TRIAGE -->
+  <section id="view-incidents" class="view">
+    <div class="split-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>ITIL Incident Queue</h2>
+            <div class="sub">Click any ticket to inspect L1 Runbook &amp; ServiceNow JSON</div>
+          </div>
+          <button class="btn-sm btn-ok" onclick="autoResolveAll()">Auto-Resolve All</button>
+        </div>
+        <div id="incidentList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>L1 Runbook &amp; ServiceNow JSON Export</h2>
+            <div class="sub" id="selectedTicketMeta">Select an incident to triage</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-sm" onclick="copyTicketJson()">Copy JSON</button>
+            <button class="btn-sm btn-primary" onclick="downloadTicketJson()">Download JSON</button>
+          </div>
+        </div>
+        <div id="runbookArea" style="margin-bottom:14px;"></div>
+        <div id="manualResolveBox" style="display:none; margin-bottom:14px; padding:10px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px;">
+          <div style="font-size:0.78rem; font-weight:600; margin-bottom:6px;">Manual L1 Resolution</div>
+          <div style="display:flex; gap:8px;">
+            <input id="resolutionNoteInput" type="text" style="flex:1;" placeholder="Enter resolution note (e.g., DNS forwarder restarted)..." />
+            <button class="btn-sm btn-ok" onclick="manualResolveSelected()">Manual Resolve</button>
+          </div>
+        </div>
+        <pre class="json-box" id="serviceNowJson">{}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: POSTGRESQL WAREHOUSE & DATA LAKE -->
+  <section id="view-warehouse" class="view">
+    <div class="split-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>PostgreSQL 18 Warehouse (<span class="mono">localhost:5433</span>)</h2>
+            <div class="sub">Run-level warehouse load metadata &amp; observability audit</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Run ID</th>
+                <th>Accepted</th>
+                <th>Quarantined</th>
+                <th>Health</th>
+                <th>Loaded (IST)</th>
+              </tr>
+            </thead>
+            <tbody id="pgRunsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Local Data Lake Archive (<span class="mono">runtime/</span>)</h2>
+            <div class="sub">Run-scoped raw, validated, quarantine, and curated JSON/CSV snapshots</div>
+          </div>
+        </div>
+        <pre class="json-box" id="dataLakeTree"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: SPARK ANALYTICS & DOCKER STACK -->
+  <section id="view-spark" class="view">
+    <div class="split-2">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Apache Spark 4.1.2 (PySpark Local Mode) Analytics</h2>
+            <div class="sub">Aggregated from <span class="mono">runtime/latest_run/accepted_iocs.json</span></div>
+          </div>
+        </div>
+        <div id="sparkBreakdown"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Docker Compose Services &amp; CI Status</h2>
+            <div class="sub">Local containers &amp; automated <span class="mono">unittest / pytest</span> verification</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Port / Target</th>
+                <th>Status</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">app</td><td class="mono">runtime/</td><td><span class="badge b-ok">EXIT 0 (OK)</span></td><td>Resilient pipeline + warehouse loader</td></tr>
+              <tr><td class="mono">postgres</td><td class="mono">localhost:5433</td><td><span class="badge b-ok">HEALTHY</span></td><td>PostgreSQL 18 threat &amp; run warehouse</td></tr>
+              <tr><td class="mono">airflow</td><td class="mono">localhost:8080</td><td><span class="badge b-ok">RUNNING</span></td><td>Airflow 3.1.7 standalone DAG scheduler</td></tr>
+              <tr><td class="mono">spark-analytics</td><td class="mono">runtime/spark_analytics/</td><td><span class="badge b-ok">READY</span></td><td>PySpark local IOC &amp; category aggregates</td></tr>
+              <tr><td class="mono">noc-pulse-cli</td><td class="mono">SQLite (IST)</td><td><span class="badge b-ok">ACTIVE</span></td><td>TCP/DNS flap-protected L1 triage engine</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built by Sumit Raghuvanshi · SentinelLake v1.0.0 × NOC Pulse Sentinel</span>
+    <span>Timezone: Indian Standard Time (Asia/Kolkata · UTC+05:30)</span>
+  </footer>
+</div>
+
+<script>
+  const FAILURE_THRESHOLD = 3;
+  const RECOVERY_THRESHOLD = 2;
+
+  function formatIstTime(date = new Date()) {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    }).format(date);
+  }
+
+  function formatIstDateTime(date = new Date()) {
+    return new Intl.DateTimeFormat("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    }).format(date) + " IST";
+  }
+
+  function toIstIso(date = new Date()) {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }).formatToParts(date);
+    const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+    return `${map.year}-${map.month}-${map.day}T${map.hour}:${map.minute}:${map.second}+05:30`;
+  }
+
+  function updateClock() {
+    document.getElementById("istClock").textContent = "IST · " + formatIstTime(new Date());
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  let pollCycle = 1;
+  let autoPoll = true;
+  let autoHeal = false;
+  let pollTimer = null;
+  let guidedTimers = [];
+  let nextTicketNum = 1001;
+  let selectedIncidentId = null;
+
+  const dagTasks = [
+    { name: "ingest_and_validate", status: "success", ms: 112 },
+    { name: "incremental_processing", status: "success", ms: 96 },
+    { name: "generate_observability", status: "success", ms: 84 },
+    { name: "health_check", status: "success", ms: 62 },
+    { name: "load_warehouse", status: "success", ms: 128 }
+  ];
+
+  const targets = [
+    {
+      name: "corp-dns-primary",
+      host: "8.8.8.8:53",
+      severity: "P2",
+      impact: "2 - Medium",
+      urgency: "1 - High",
+      group: "L1 NOC Service Desk",
+      serviceLabel: "DNS example.com",
+      baseRtt: 14.2,
+      rttHistory: [14, 15, 13, 14, 15, 14],
+      forcedFault: null,
+      failStreak: 0,
+      passStreak: 2,
+      state: "UP",
+      detail: "DNS example.com (OK)",
+      lastChecked: formatIstTime(),
+      runbookId: "RB-DNS-01",
+      runbookSteps: [
+        "Verify local IP and DNS settings via ipconfig /all",
+        "Test TCP/UDP port 53 reachability (Test-NetConnection 8.8.8.8 -Port 53)",
+        "Run nslookup example.com against primary & secondary resolvers",
+        "Flush DNS cache and escalate to L2 if unresolved > 10 mins"
+      ]
+    },
+    {
+      name: "edge-gateway-check",
+      host: "1.1.1.1:443",
+      severity: "P1",
+      impact: "1 - High",
+      urgency: "1 - High",
+      group: "L2 Network Operations",
+      serviceLabel: "Edge TLS 443",
+      baseRtt: 11.4,
+      rttHistory: [11, 12, 11, 10, 12, 11],
+      forcedFault: null,
+      failStreak: 0,
+      passStreak: 2,
+      state: "UP",
+      detail: "Edge TLS 443 (OK)",
+      lastChecked: formatIstTime(),
+      runbookId: "RB-NET-02",
+      runbookSteps: [
+        "Ping default gateway and verify local uplink status",
+        "Run tracert / pathping to isolate hop packet loss",
+        "Confirm blast radius across subnets",
+        "Bridge L2 Network Ops & ISP Carrier NOC for P1 link down"
+      ]
+    },
+    {
+      name: "internal-portal-tls",
+      host: "9.9.9.9:443",
+      severity: "P3",
+      impact: "3 - Low",
+      urgency: "2 - Medium",
+      group: "L1 NOC Service Desk",
+      serviceLabel: "HTTPS iana.org",
+      baseRtt: 21.6,
+      rttHistory: [21, 22, 20, 23, 21, 22],
+      forcedFault: null,
+      failStreak: 0,
+      passStreak: 2,
+      state: "UP",
+      detail: "DNS iana.org (OK)",
+      lastChecked: formatIstTime(),
+      runbookId: "RB-APP-03",
+      runbookSteps: [
+        "Verify TCP port 443 TLS handshake",
+        "Check A-record matches expected load-balancer VIP",
+        "Review latency trend & attach ServiceNow JSON export"
+      ]
+    },
+    {
+      name: "postgres-warehouse",
+      host: "localhost:5433",
+      severity: "P1",
+      impact: "1 - High",
+      urgency: "1 - High",
+      group: "Data Platform & NOC",
+      serviceLabel: "SentinelLake PG18",
+      baseRtt: 6.4,
+      rttHistory: [6, 7, 6, 6, 7, 6],
+      forcedFault: null,
+      failStreak: 0,
+      passStreak: 2,
+      state: "UP",
+      detail: "PostgreSQL 18 Ready (OK)",
+      lastChecked: formatIstTime(),
+      runbookId: "RB-DB-04",
+      runbookSteps: [
+        "Check container health via docker compose ps postgres",
+        "Verify port 5433 listener and connection pool saturation",
+        "Inspect last load_warehouse.py run log"
+      ]
+    },
+    {
+      name: "airflow-scheduler",
+      host: "localhost:8080",
+      severity: "P2",
+      impact: "2 - Medium",
+      urgency: "1 - High",
+      group: "Data Platform & NOC",
+      serviceLabel: "Airflow 3.1.7 DAG",
+      baseRtt: 9.8,
+      rttHistory: [10, 9, 11, 10, 9, 10],
+      forcedFault: null,
+      failStreak: 0,
+      passStreak: 2,
+      state: "UP",
+      detail: "DAG Orchestrator (OK)",
+      lastChecked: formatIstTime(),
+      runbookId: "RB-DAG-05",
+      runbookSteps: [
+        "Check Airflow UI heartbeat on localhost:8080",
+        "Inspect failed task retry count in DAG logs",
+        "Re-trigger run_resilient_pipeline.py if transient error cleared"
+      ]
+    }
+  ];
+
+  let iocs = [
+    { value: "198.51.100.42", type: "IPv4", category: "C2 Beacon", confidence: 92, sources: ["demo_feed_a.csv", "demo_feed_b.json"], status: "changed", updated: formatIstTime() },
+    { value: "malicious-cdn.example", type: "Domain", category: "Phishing", confidence: 88, sources: ["demo_feed_a.csv"], status: "new", updated: formatIstTime() },
+    { value: "http://dropper.invalid/bin/stage2", type: "URL", category: "Malware Dropper", confidence: 95, sources: ["urlhaus_recent.csv", "demo_feed_b.json"], status: "unchanged", updated: formatIstTime() },
+    { value: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", type: "SHA-256", category: "Ransomware Loader", confidence: 97, sources: ["demo_feed_b.json"], status: "unchanged", updated: formatIstTime() },
+    { value: "203.0.113.89", type: "IPv4", category: "Botnet Scanner", confidence: 79, sources: ["demo_feed_a.csv"], status: "new", updated: formatIstTime() },
+    { value: "auth-reset.example", type: "Domain", category: "Credential Harvest", confidence: 84, sources: ["demo_feed_a.csv", "demo_feed_b.json"], status: "unchanged", updated: formatIstTime() }
+  ];
+
+  let quarantined = [
+    { raw: "999.42.10.1", source: "demo_feed_a.csv", reason: "Invalid IPv4 octet range (>255)", time: formatIstTime() },
+    { raw: "sha256:short_hash_123", source: "demo_feed_b.json", reason: "SHA-256 length mismatch (expected 64 hex chars)", time: formatIstTime() }
+  ];
+
+  let pgRuns = [
+    { runId: "run_20261211_0400_IST", accepted: 6, quarantined: 2, health: "HEALTHY", loaded: formatIstDateTime() }
+  ];
+
+  let incidents = [];
+  let logs = [];
+
+  function pushLog(level, msg) {
+    logs.unshift({ time: formatIstTime(), level, msg });
+    if (logs.length > 60) logs.pop();
+    renderLogs();
+  }
+
+  function clearLogs() {
+    logs = [];
+    renderLogs();
+  }
+
+  function renderLogs() {
+    const box = document.getElementById("activityLog");
+    if (!logs.length) {
+      box.innerHTML = '<div class="muted">No activity logged yet.</div>';
+      return;
+    }
+    box.innerHTML = logs.map(l => {
+      const cls = l.level === "ALERT" ? "b-down" : l.level === "WARN" ? "b-warn" : l.level === "OK" ? "b-ok" : "b-info";
+      return `<div class="log-line"><span class="muted">[${l.time} IST]</span> <span class="badge ${cls}">${l.level}</span> ${l.msg}</div>`;
+    }).join("");
+  }
+
+  function renderDag() {
+    const grid = document.getElementById("dagGrid");
+    grid.innerHTML = dagTasks.map(t => {
+      const cls = t.status === "success" ? "b-ok" : t.status === "retrying" ? "b-warn" : "b-down";
+      return `
+        <div class="dag-card">
+          <div class="t-name">${t.name}</div>
+          <div class="t-meta">
+            <span class="badge ${cls}">${t.status.toUpperCase()}</span>
+            <span class="mono">${t.ms} ms</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+    const anyRetry = dagTasks.some(t => t.status === "retrying");
+    const anyFail = dagTasks.some(t => t.status === "failed");
+    const dagEl = document.getElementById("kpiDag");
+    dagEl.textContent = anyFail ? "FAILED" : anyRetry ? "RETRYING" : "SUCCESS";
+    dagEl.style.color = anyFail ? "var(--down)" : anyRetry ? "var(--warn)" : "var(--ok)";
+  }
+
+  function runAirflowDag(simulateRetry = false) {
+    if (simulateRetry) {
+      dagTasks[0].status = "retrying";
+      dagTasks[0].ms = 240;
+      renderDag();
+      pushLog("WARN", "Airflow task ingest_and_validate hit transient I/O timeout — controlled retry #1 triggered.");
+      setTimeout(() => {
+        dagTasks.forEach(t => {
+          t.status = "success";
+          t.ms = Math.floor(65 + Math.random() * 75);
+        });
+        pgRuns.unshift({
+          runId: "run_" + Date.now().toString().slice(-6) + "_IST",
+          accepted: iocs.length,
+          quarantined: quarantined.length,
+          health: quarantined.length >= 5 ? "HIGH_QUARANTINE" : "HEALTHY",
+          loaded: formatIstDateTime()
+        });
+        renderAll();
+        pushLog("OK", "Airflow DAG sentinellake_threat_intelligence_pipeline recovered on retry #1 and loaded PostgreSQL.");
+      }, 1500);
+      return;
+    }
+    dagTasks.forEach(t => {
+      t.status = "success";
+      t.ms = Math.floor(60 + Math.random() * 80);
+    });
+    pgRuns.unshift({
+      runId: "run_" + Date.now().toString().slice(-6) + "_IST",
+      accepted: iocs.length,
+      quarantined: quarantined.length,
+      health: quarantined.length >= 5 ? "HIGH_QUARANTINE" : "HEALTHY",
+      loaded: formatIstDateTime()
+    });
+    pushLog("INFO", "Airflow DAG run completed cleanly; data lake archive & PostgreSQL warehouse updated.");
+    renderAll();
+  }
+
+  function openIncidentForTarget(t, reason) {
+    const existing = incidents.find(i => i.target === t.name && i.status === "OPEN");
+    if (existing) return existing;
+    const nowDate = new Date();
+    const inc = {
+      id: nextTicketNum++,
+      code: `NOC-${String(nextTicketNum - 1).padStart(5, "0")}`,
+      target: t.name,
+      severity: t.severity,
+      impact: t.impact,
+      urgency: t.urgency,
+      group: t.group,
+      reason,
+      runbookId: t.runbookId,
+      runbookSteps: t.runbookSteps,
+      checkedSteps: t.runbookSteps.map(() => false),
+      status: "OPEN",
+      resolutionNote: "",
+      openedDisplay: formatIstDateTime(nowDate),
+      openedIso: toIstIso(nowDate),
+      resolvedDisplay: null,
+      resolvedIso: null
+    };
+    incidents.unshift(inc);
+    selectedIncidentId = inc.id;
+    pushLog("ALERT", `[${inc.code}] ${t.severity} incident opened for ${t.name}: ${reason}`);
+    return inc;
+  }
+
+  function resolveIncidentForTarget(targetName, note) {
+    let resolvedCount = 0;
+    const nowDate = new Date();
+    incidents.forEach(inc => {
+      if (inc.target === targetName && inc.status === "OPEN") {
+        inc.status = "RESOLVED";
+        inc.resolutionNote = note;
+        inc.resolvedDisplay = formatIstDateTime(nowDate);
+        inc.resolvedIso = toIstIso(nowDate);
+        resolvedCount++;
+        pushLog("OK", `[${inc.code}] Resolved for ${targetName} — ${note}`);
+      }
+    });
+    return resolvedCount;
+  }
+
+  function isTargetFailingInScenario(t) {
+    if (t.forcedFault) return t.forcedFault;
+    const sc = document.getElementById("scenarioSelect").value;
+    if (sc === "dns-fail" && t.name === "corp-dns-primary") return "DNS lookup timeout on UDP/TCP 53";
+    if (sc === "tcp-down" && (t.name === "edge-gateway-check" || t.name === "corp-dns-primary")) return "TCP handshake timeout on target port";
+    return null;
+  }
+
+  function runPollCycle() {
+    pollCycle++;
+    const nowStr = formatIstTime();
+
+    targets.forEach(t => {
+      t.lastChecked = nowStr;
+      let faultReason = isTargetFailingInScenario(t);
+
+      if (faultReason && autoHeal && t.state === "DOWN") {
+        t.forcedFault = null;
+        if (document.getElementById("scenarioSelect").value !== "normal") {
+          document.getElementById("scenarioSelect").value = "normal";
+        }
+        faultReason = null;
+        pushLog("INFO", `Auto-Heal cleared fault condition on ${t.name}; starting 2-step recovery.`);
+      }
+
+      if (faultReason) {
+        t.failStreak++;
+        t.passStreak = 0;
+        t.rttHistory.push(-1);
+        if (t.rttHistory.length > 6) t.rttHistory.shift();
+        t.detail = faultReason;
+
+        if (t.failStreak >= FAILURE_THRESHOLD) {
+          t.state = "DOWN";
+          openIncidentForTarget(t, faultReason);
+        } else {
+          t.state = "FLAP WATCH";
+          pushLog("WARN", `${t.name} Flap Watch ${t.failStreak}/${FAILURE_THRESHOLD} — ${faultReason}`);
+        }
+      } else {
+        const jitter = +(t.baseRtt + (Math.random() * 3.4 - 1.5)).toFixed(1);
+        t.rttHistory.push(jitter);
+        if (t.rttHistory.length > 6) t.rttHistory.shift();
+        t.failStreak = 0;
+
+        if (t.state === "DOWN" || t.state === "RECOVERING") {
+          t.passStreak++;
+          if (t.passStreak >= RECOVERY_THRESHOLD) {
+            t.state = "UP";
+            t.detail = `${t.serviceLabel} (OK)`;
+            resolveIncidentForTarget(t.name, "Auto-resolved after 2 consecutive healthy IST polls.");
+          } else {
+            t.state = "RECOVERING";
+            t.detail = `Recovery check ${t.passStreak}/${RECOVERY_THRESHOLD} passed`;
+            pushLog("INFO", `${t.name} recovering (${t.passStreak}/${RECOVERY_THRESHOLD} healthy).`);
+          }
+        } else {
+          t.state = "UP";
+          t.passStreak = RECOVERY_THRESHOLD;
+          t.detail = `${t.serviceLabel} (OK)`;
+        }
+      }
+    });
+
+    const sc = document.getElementById("scenarioSelect").value;
+    if (sc === "high-quarantine") {
+      injectQuarantineSpike(true);
+    } else if (sc === "airflow-retry") {
+      document.getElementById("scenarioSelect").value = "normal";
+      runAirflowDag(true);
+    }
+
+    renderAll();
+  }
+
+  function injectRowFault(targetName) {
+    const t = targets.find(x => x.name === targetName);
+    if (!t) return;
+    t.forcedFault = `Manual fault injected on ${t.host}`;
+    t.failStreak = FAILURE_THRESHOLD;
+    t.passStreak = 0;
+    t.state = "DOWN";
+    t.detail = t.forcedFault;
+    t.lastChecked = formatIstTime();
+    t.rttHistory.push(-1);
+    if (t.rttHistory.length > 6) t.rttHistory.shift();
+    openIncidentForTarget(t, t.forcedFault);
+    renderAll();
+  }
+
+  function manualResolveTarget(targetName) {
+    const t = targets.find(x => x.name === targetName);
+    if (!t) return;
+    t.forcedFault = null;
+    if (document.getElementById("scenarioSelect").value !== "normal") {
+      document.getElementById("scenarioSelect").value = "normal";
+    }
+    t.failStreak = 0;
+    t.passStreak = RECOVERY_THRESHOLD;
+    t.state = "UP";
+    t.detail = `${t.serviceLabel} (OK)`;
+    t.lastChecked = formatIstTime();
+    t.rttHistory.push(t.baseRtt);
+    if (t.rttHistory.length > 6) t.rttHistory.shift();
+    const closed = resolveIncidentForTarget(t.name, "Manually resolved by L1 NOC Engineer on wallboard.");
+    if (!closed) pushLog("OK", `${t.name} manually restored to UP.`);
+    renderAll();
+  }
+
+  function autoResolveAll() {
+    document.getElementById("scenarioSelect").value = "normal";
+    const impacted = targets.filter(t => t.state !== "UP" || t.forcedFault);
+    const openOther = incidents.filter(i => i.status === "OPEN" && !targets.some(t => t.name === i.target));
+
+    if (!impacted.length && !openOther.length) {
+      pushLog("OK", "Auto-Resolve All: all endpoints and incidents are already healthy.");
+      return;
+    }
+
+    pushLog("INFO", "Auto-Resolve All started — running 2-step verification (1/2 -> 2/2 -> UP).");
+    targets.forEach(t => {
+      t.forcedFault = null;
+      if (t.state !== "UP") {
+        t.failStreak = 0;
+        t.passStreak = 1;
+        t.state = "RECOVERING";
+        t.detail = "Recovery check 1/2 passed";
+        t.lastChecked = formatIstTime();
+      }
+    });
+    renderAll();
+
+    setTimeout(() => {
+      targets.forEach(t => {
+        t.failStreak = 0;
+        t.passStreak = RECOVERY_THRESHOLD;
+        t.state = "UP";
+        t.detail = `${t.serviceLabel} (OK)`;
+        t.lastChecked = formatIstTime();
+        t.rttHistory.push(t.baseRtt);
+        if (t.rttHistory.length > 6) t.rttHistory.shift();
+        resolveIncidentForTarget(t.name, "Auto-resolved via 2-step bulk recovery.");
+      });
+      openOther.forEach(inc => {
+        resolveIncidentForTarget(inc.target, "Auto-resolved via bulk pipeline recovery.");
+      });
+      dagTasks.forEach(d => { d.status = "success"; });
+      renderAll();
+      pushLog("OK", "Auto-Resolve All complete — all endpoints UP and all ITIL tickets RESOLVED.");
+    }, 900);
+  }
+
+  function ingestNewBatch() {
+    const sample = {
+      value: `192.0.2.${Math.floor(10 + Math.random() * 200)}`,
+      type: "IPv4",
+      category: "C2 Infrastructure",
+      confidence: Math.floor(80 + Math.random() * 19),
+      sources: ["demo_feed_a.csv", "urlhaus_recent.csv"],
+      status: "new",
+      updated: formatIstTime()
+    };
+    iocs.unshift(sample);
+    pgRuns.unshift({
+      runId: "run_" + Date.now().toString().slice(-6) + "_IST",
+      accepted: iocs.length,
+      quarantined: quarantined.length,
+      health: "HEALTHY",
+      loaded: formatIstDateTime()
+    });
+    pushLog("INFO", `Ingested & normalized new IOC ${sample.value} (${sample.category}) into PostgreSQL warehouse.`);
+    renderAll();
+  }
+
+  function injectQuarantineSpike(fromScenario = false) {
+    quarantined.unshift(
+      { raw: "hxxp://broken[dot]url", source: "demo_feed_b.json", reason: "Malformed URL scheme / defanged string", time: formatIstTime() },
+      { raw: "256.300.1.9", source: "demo_feed_a.csv", reason: "Invalid IPv4 octet range (>255)", time: formatIstTime() }
+    );
+    const pseudoTarget = {
+      name: "sentinellake-quarantine-gate",
+      severity: "P2",
+      impact: "2 - Medium",
+      urgency: "1 - High",
+      group: "Data Platform & NOC",
+      runbookId: "RB-IOC-06",
+      runbookSteps: [
+        "Inspect runtime/latest_run/quarantine.json for schema drift",
+        "Verify upstream CSV/JSON feed delimiter & encoding",
+        "Re-run python run_health_check.py after source fix"
+      ]
+    };
+    openIncidentForTarget(pseudoTarget, `High quarantine ratio detected (${quarantined.length} invalid records).`);
+    if (fromScenario) document.getElementById("scenarioSelect").value = "normal";
+    renderAll();
+  }
+
+  function renderNocTable() {
+    const tbody = document.getElementById("nocTableBody");
+    tbody.innerHTML = targets.map(t => {
+      const badgeCls = t.state === "UP" ? "b-ok" : t.state === "DOWN" ? "b-down" : "b-warn";
+      const lastRtt = t.rttHistory[t.rttHistory.length - 1];
+      const rttLabel = lastRtt < 0 ? "TIMEOUT" : `${lastRtt.toFixed(1)} ms`;
+      const spark = t.rttHistory.map(v => {
+        const h = v < 0 ? 15 : Math.max(4, Math.min(16, Math.round(v * 0.6)));
+        return `<i class="${v < 0 ? "bad" : ""}" style="height:${h}px"></i>`;
+      }).join("");
+      const streakTxt = t.state === "DOWN"
+        ? `OPEN (${t.failStreak}/${FAILURE_THRESHOLD})`
+        : t.state === "FLAP WATCH"
+          ? `Flap ${t.failStreak}/${FAILURE_THRESHOLD}`
+          : t.state === "RECOVERING"
+            ? `Recover ${t.passStreak}/${RECOVERY_THRESHOLD}`
+            : `0/${FAILURE_THRESHOLD}`;
+      const actionBtn = t.state === "UP"
+        ? `<button class="btn-sm btn-down" onclick="injectRowFault('${t.name}')">Inject Fault</button>`
+        : `<button class="btn-sm btn-ok" onclick="manualResolveTarget('${t.name}')">Manual Resolve</button>`;
+
+      return `
+        <tr>
+          <td><strong>${t.name}</strong> <span class="badge b-info">${t.severity}</span><div class="muted mono" style="font-size:0.74rem;">${t.host}</div></td>
+          <td><span class="badge ${badgeCls}">${t.state}</span></td>
+          <td class="mono">${rttLabel}<span class="spark">${spark}</span></td>
+          <td>${t.detail}</td>
+          <td class="mono">${streakTxt}</td>
+          <td class="mono">${t.lastChecked}</td>
+          <td>${actionBtn}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function renderPipeline() {
+    const q = (document.getElementById("iocSearch").value || "").toLowerCase();
+    const filtered = iocs.filter(r =>
+      r.value.toLowerCase().includes(q) ||
+      r.type.toLowerCase().includes(q) ||
+      r.category.toLowerCase().includes(q)
+    );
+    document.getElementById("iocTableBody").innerHTML = filtered.map(r => {
+      const sCls = r.status === "new" ? "b-info" : r.status === "changed" ? "b-warn" : "b-ok";
+      return `
+        <tr>
+          <td class="mono" style="word-break:break-all;">${r.value}</td>
+          <td><span class="badge b-info">${r.type}</span></td>
+          <td>${r.category}</td>
+          <td class="mono">${r.confidence}%</td>
+          <td class="mono">${r.sources.join(", ")}</td>
+          <td><span class="badge ${sCls}">${r.status}</span></td>
+          <td class="mono">${r.updated}</td>
+        </tr>
+      `;
+    }).join("");
+
+    document.getElementById("quarantineTableBody").innerHTML = quarantined.map(item => `
+      <tr>
+        <td class="mono">${item.raw}</td>
+        <td class="mono">${item.source}</td>
+        <td><span class="badge b-down">${item.reason}</span></td>
+        <td class="mono">${item.time}</td>
+      </tr>
+    `).join("");
+  }
+
+  function buildServiceNowObj(inc) {
+    return {
+      external_incident_id: inc.code,
+      cmdb_ci: inc.target,
+      category: "Network / Threat Ops",
+      state: inc.status === "RESOLVED" ? "6 - Resolved" : "2 - In Progress",
+      priority: inc.severity === "P1" ? "1 - Critical" : inc.severity === "P2" ? "2 - High" : "3 - Moderate",
+      impact: inc.impact,
+      urgency: inc.urgency,
+      assignment_group: inc.group,
+      short_description: `[${inc.severity}] ${inc.target} fault detected`,
+      description: inc.reason,
+      work_notes: `Runbook ${inc.runbookId}` + (inc.resolutionNote ? ` | Resolution: ${inc.resolutionNote}` : ""),
+      timezone: "Asia/Kolkata (IST, UTC+05:30)",
+      opened_at_ist: inc.openedIso,
+      resolved_at_ist: inc.resolvedIso
+    };
+  }
+
+  function renderIncidents() {
+    const listEl = document.getElementById("incidentList");
+    if (!incidents.length) {
+      listEl.innerHTML = '<div class="muted" style="padding:18px 0;">No incidents logged yet. Click <strong>Inject Fault</strong> or <strong>Guided Demo</strong> to generate an ITIL incident.</div>';
+      document.getElementById("selectedTicketMeta").textContent = "No ticket selected";
+      document.getElementById("runbookArea").innerHTML = "";
+      document.getElementById("manualResolveBox").style.display = "none";
+      document.getElementById("serviceNowJson").textContent = JSON.stringify({ status: "No open incidents", timezone: "Asia/Kolkata (IST)" }, null, 2);
+      return;
+    }
+
+    if (!selectedIncidentId || !incidents.some(i => i.id === selectedIncidentId)) {
+      selectedIncidentId = incidents[0].id;
+    }
+
+    listEl.innerHTML = incidents.map(inc => {
+      const stCls = inc.status === "OPEN" ? "b-down" : "b-ok";
+      const sel = inc.id === selectedIncidentId ? "selected" : "";
+      return `
+        <div class="ticket-card ${sel}" onclick="selectIncident(${inc.id})">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>${inc.code} · ${inc.target}</strong>
+            <div>
+              <span class="badge b-warn">${inc.severity}</span>
+              <span class="badge ${stCls}">${inc.status}</span>
+            </div>
+          </div>
+          <div style="font-size:0.78rem; margin-top:5px;">${inc.reason}</div>
+          <div class="muted mono" style="font-size:0.72rem; margin-top:5px;">
+            Opened: ${inc.openedDisplay}${inc.resolvedDisplay ? " · Resolved: " + inc.resolvedDisplay : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    const active = incidents.find(i => i.id === selectedIncidentId);
+    if (!active) return;
+
+    document.getElementById("selectedTicketMeta").textContent = `${active.code} · ${active.target} · Runbook ${active.runbookId}`;
+    document.getElementById("runbookArea").innerHTML = `
+      <div style="font-weight:600; font-size:0.82rem; margin-bottom:6px;">L1 Runbook Checklist (${active.runbookId})</div>
+      ${active.runbookSteps.map((step, idx) => `
+        <label class="check-item">
+          <input type="checkbox" ${active.checkedSteps[idx] ? "checked" : ""} onchange="toggleStep(${active.id}, ${idx})" />
+          <span>${step}</span>
+        </label>
+      `).join("")}
+    `;
+    document.getElementById("manualResolveBox").style.display = active.status === "OPEN" ? "block" : "none";
+    document.getElementById("serviceNowJson").textContent = JSON.stringify(buildServiceNowObj(active), null, 2);
+  }
+
+  function selectIncident(id) {
+    selectedIncidentId = id;
+    renderIncidents();
+  }
+
+  function toggleStep(id, idx) {
+    const inc = incidents.find(i => i.id === id);
+    if (inc) inc.checkedSteps[idx] = !inc.checkedSteps[idx];
+  }
+
+  function manualResolveSelected() {
+    const active = incidents.find(i => i.id === selectedIncidentId);
+    if (!active || active.status !== "OPEN") return;
+    const note = document.getElementById("resolutionNoteInput").value.trim() || "Manually resolved after L1 runbook verification.";
+    document.getElementById("resolutionNoteInput").value = "";
+    const targetObj = targets.find(t => t.name === active.target);
+    if (targetObj) {
+      targetObj.forcedFault = null;
+      targetObj.failStreak = 0;
+      targetObj.passStreak = RECOVERY_THRESHOLD;
+      targetObj.state = "UP";
+      targetObj.detail = `${targetObj.serviceLabel} (OK)`;
+    }
+    resolveIncidentForTarget(active.target, note);
+    renderAll();
+  }
+
+  function copyTicketJson() {
+    const text = document.getElementById("serviceNowJson").textContent;
+    navigator.clipboard.writeText(text).then(() => pushLog("INFO", "ServiceNow JSON payload copied to clipboard."));
+  }
+
+  function downloadTicketJson() {
+    const text = document.getElementById("serviceNowJson").textContent;
+    const blob = new Blob([text], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "servicenow_incident_ist.json";
+    a.click();
+    pushLog("INFO", "Downloaded servicenow_incident_ist.json.");
+  }
+
+  function renderWarehouse() {
+    document.getElementById("pgRunsBody").innerHTML = pgRuns.map(r => {
+      const cls = r.health === "HEALTHY" ? "b-ok" : "b-warn";
+      return `
+        <tr>
+          <td class="mono">${r.runId}</td>
+          <td class="mono">${r.accepted}</td>
+          <td class="mono">${r.quarantined}</td>
+          <td><span class="badge ${cls}">${r.health}</span></td>
+          <td class="mono">${r.loaded}</td>
+        </tr>
+      `;
+    }).join("");
+
+    const latestRun = pgRuns[0]?.runId || "latest_run";
+    document.getElementById("dataLakeTree").textContent = [
+      "runtime/",
+      `├── ${latestRun}/`,
+      "│   ├── raw/",
+      "│   │   ├── demo_feed_a.csv",
+      "│   │   └── demo_feed_b.json",
+      `│   ├── validated/accepted_iocs.json (${iocs.length} records)`,
+      `│   ├── quarantine/quarantined_records.json (${quarantined.length} records)`,
+      "│   └── curated/incremental_snapshot.json",
+      "├── spark_analytics/",
+      "│   └── ioc_category_aggregates.json",
+      "└── noc_incidents.db (SQLite · IST)"
+    ].join("\n");
+  }
+
+  function renderSpark() {
+    const counts = {};
+    let totalConf = 0;
+    let totalObs = 0;
+    iocs.forEach(r => {
+      counts[r.type] = (counts[r.type] || 0) + 1;
+      totalConf += r.confidence;
+      totalObs += r.sources.length;
+    });
+    const avgConf = iocs.length ? (totalConf / iocs.length).toFixed(1) : 0;
+    const maxVal = Math.max(1, ...Object.values(counts));
+
+    const bars = Object.entries(counts).map(([type, count]) => {
+      const pct = Math.round((count / maxVal) * 100);
+      return `
+        <div class="bar-row">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem;">
+            <span class="mono">${type}</span>
+            <span class="mono">${count} IOC(s)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("sparkBreakdown").innerHTML = `
+      <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:14px; font-size:0.82rem;">
+        <div><strong>Unique IOCs:</strong> <span class="mono">${iocs.length}</span></div>
+        <div><strong>Avg Confidence:</strong> <span class="mono">${avgConf}%</span></div>
+        <div><strong>Source Observations:</strong> <span class="mono">${totalObs}</span></div>
+      </div>
+      ${bars}
+    `;
+  }
+
+  function renderKpis() {
+    const upCount = targets.filter(t => t.state === "UP").length;
+    const openInc = incidents.filter(i => i.status === "OPEN").length;
+    document.getElementById("kpiHealthy").textContent = `${upCount} / ${targets.length}`;
+    document.getElementById("kpiHealthy").style.color = upCount === targets.length ? "var(--ok)" : "var(--warn)";
+    document.getElementById("kpiCycle").textContent = `Poll Cycle #${pollCycle} · IST`;
+
+    document.getElementById("kpiOpenInc").textContent = openInc;
+    document.getElementById("kpiOpenInc").style.color = openInc > 0 ? "var(--down)" : "var(--ok)";
+    document.getElementById("tabIncCount").textContent = openInc;
+    document.getElementById("btnResolveAll").textContent = openInc > 0 ? `Auto-Resolve All (${openInc})` : "Auto-Resolve All";
+
+    document.getElementById("kpiAccepted").textContent = iocs.length;
+    const cNew = iocs.filter(x => x.status === "new").length;
+    const cChg = iocs.filter(x => x.status === "changed").length;
+    const cUnc = iocs.filter(x => x.status === "unchanged").length;
+    document.getElementById("kpiIncremental").textContent = `New: ${cNew} · Changed: ${cChg} · Unchanged: ${cUnc}`;
+    document.getElementById("kpiQuarantine").textContent = quarantined.length;
+    document.getElementById("globalDot").style.background = openInc > 0 ? "var(--down)" : "var(--ok)";
+  }
+
+  function renderAll() {
+    renderKpis();
+    renderDag();
+    renderNocTable();
+    renderPipeline();
+    renderIncidents();
+    renderWarehouse();
+    renderSpark();
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("view-" + id).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function toggleAutoPoll() {
+    autoPoll = !autoPoll;
+    const btn = document.getElementById("btnAutoPoll");
+    btn.textContent = autoPoll ? "Auto-Poll: ON" : "Auto-Poll: OFF";
+    btn.className = autoPoll ? "toggle-on" : "";
+    if (autoPoll) startPollTimer(); else clearInterval(pollTimer);
+  }
+
+  function toggleAutoHeal() {
+    autoHeal = !autoHeal;
+    const btn = document.getElementById("btnAutoHeal");
+    btn.textContent = autoHeal ? "Auto-Heal: ON" : "Auto-Heal: OFF";
+    btn.className = autoHeal ? "toggle-on" : "";
+  }
+
+  function toggleTheme() {
+    const htmlEl = document.documentElement;
+    const next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    htmlEl.setAttribute("data-theme", next);
+    document.getElementById("btnTheme").textContent = next === "dark" ? "Light" : "Dark";
+  }
+
+  function startPollTimer() {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => {
+      if (autoPoll) runPollCycle();
+    }, 3500);
+  }
+
+  function stopGuidedDemo() {
+    guidedTimers.forEach(clearTimeout);
+    guidedTimers = [];
+    document.getElementById("demoBanner").classList.remove("show");
+  }
+
+  function runGuidedDemo() {
+    stopGuidedDemo();
+    const banner = document.getElementById("demoBanner");
+    const txt = document.getElementById("demoText");
+    banner.classList.add("show");
+    if (autoPoll) toggleAutoPoll();
+
+    const steps = [
+      [0, "Step 1/6: Running Airflow DAG controlled retry simulation...", () => runAirflowDag(true)],
+      [2400, "Step 2/6: Simulating DNS failure #1 (Flap Watch 1/3 — no ticket yet)...", () => { document.getElementById("scenarioSelect").value = "dns-fail"; runPollCycle(); }],
+      [4200, "Step 3/6: Simulating DNS failure #2 (Flap Watch 2/3 — deduplicated)...", () => runPollCycle()],
+      [6000, "Step 4/6: Simulating DNS failure #3 (Threshold hit -> ITIL P2 Incident OPEN)...", () => runPollCycle()],
+      [8200, "Step 5/6: Triggering Auto-Resolve All (2-step verification 1/2 -> 2/2)...", () => autoResolveAll()],
+      [10500, "Step 6/6: Guided Demo Complete! Inspect Incidents tab for ServiceNow JSON (IST).", () => { if (!autoPoll) toggleAutoPoll(); }]
+    ];
+
+    steps.forEach(([delay, label, fn]) => {
+      guidedTimers.push(setTimeout(() => {
+        txt.textContent = label;
+        fn();
+      }, delay));
+    });
+  }
+
+  pushLog("OK", "SentinelLake × NOC Pulse initialized in Indian Standard Time (IST · UTC+05:30).");
+  renderAll();
+  startPollTimer();
+</script>
+</body>
+</html>

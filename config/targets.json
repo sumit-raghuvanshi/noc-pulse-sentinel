@@ -1,0 +1,42 @@
+{
+  "poll_interval_sec": 15,
+  "failure_threshold": 3,
+  "recovery_threshold": 2,
+  "timezone": "Asia/Kolkata",
+  "db_path": "noc_incidents.db",
+  "targets": [
+    {
+      "name": "corp-dns-primary",
+      "host": "8.8.8.8",
+      "tcp_port": 53,
+      "dns_test_domain": "example.com",
+      "severity": "P2",
+      "impact": "Medium",
+      "urgency": "High",
+      "runbook_id": "RB-DNS-01",
+      "runbook": "Verify TCP/UDP 53 reachability, check forwarder response time, test secondary resolver, and confirm DNS cache health."
+    },
+    {
+      "name": "edge-gateway-check",
+      "host": "1.1.1.1",
+      "tcp_port": 443,
+      "dns_test_domain": null,
+      "severity": "P1",
+      "impact": "High",
+      "urgency": "Critical",
+      "runbook_id": "RB-NET-02",
+      "runbook": "Check local IP/gateway via ipconfig, run tracert/pathping for hop loss, and escalate ISP link degradation to L2/Carrier."
+    },
+    {
+      "name": "internal-portal-tls",
+      "host": "9.9.9.9",
+      "tcp_port": 443,
+      "dns_test_domain": "iana.org",
+      "severity": "P3",
+      "impact": "Low",
+      "urgency": "Medium",
+      "runbook_id": "RB-APP-03",
+      "runbook": "Verify HTTPS port 443 handshake, check TLS/service status, and log ServiceNow ticket with latency metrics."
+    }
+  ]
+}
